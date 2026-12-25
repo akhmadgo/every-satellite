@@ -157,12 +157,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog p,dialog ul{margin:10px 0}dial
   <p>Sources: <a href="https://celestrak.org">CelesTrak</a>, <a href="https://github.com/nasa/NASA-3D-Resources">NASA 3D Resources</a>, <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">NASA GIBS</a>, clouds and Moon by <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0), stars from the <a href="https://github.com/astronexus/HYG-Database">HYG database</a> (CC BY-SA 4.0).</p>
   <form method="dialog"><button>Close</button></form></dialog>
 
+<!-- Raise every ?v= number when any of these files change, so browsers never mix an old saved file with a new page. -->
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/satellite.min.js"></script>
-<script src="fleet.js"></script>
-<script src="models.js"></script>
-<script src="app.js"></script>
-<script src="lessons.js"></script>
+<script src="fleet.js?v=2"></script>
+<script src="models.js?v=2"></script>
+<script src="app.js?v=2"></script>
+<script src="lessons.js?v=2"></script>
 </body>
 </html>
