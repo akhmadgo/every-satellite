@@ -17,8 +17,11 @@ async function get(file, url) {
 }
 const gp = g => `https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=csv`;
 async function debris() {
-  const rows = []; for (const g of BREAKUPS) for (const r of await get(`${g}.csv`, gp(g))) rows.push([...COLS.map(k => r[k]), g].map(quote).join(','));
-  fs.writeFileSync(path.join(__dirname, '../data/debris.csv'), [[...COLS, 'GROUP'].join(','), ...rows].join('\n') + '\n'); console.log(`Saved ${rows.length} pieces of debris to data/debris.csv`);
+  const sgp4 = require('../lib/satellite.min.js'), rows = [], bad = [];
+  /* leave out pieces whose orbit data gives no position */
+  const usable = r => { try { const q = sgp4.propagate(sgp4.json2satrec(r), new Date()); return !!q && !!q.position && isFinite(q.position.x); } catch { return false; } };
+  for (const g of BREAKUPS) for (const r of await get(`${g}.csv`, gp(g))) if (!usable(r)) bad.push(`${r.OBJECT_NAME} ${r.NORAD_CAT_ID}`); else rows.push([...COLS.map(k => r[k]), g].map(quote).join(','));
+  fs.writeFileSync(path.join(__dirname, '../data/debris.csv'), [[...COLS, 'GROUP'].join(','), ...rows].join('\n') + '\n'); console.log(`Saved ${rows.length} pieces of debris to data/debris.csv` + (bad.length ? `, left out ${bad.join(', ')}` : ''));
 }
 (async () => {
   if (process.argv[3] === 'debris') return debris();
