@@ -123,14 +123,16 @@ const SPEC = {
 const TRUST = { nasa: ['NASA 3D model', 'This is NASA’s own model of the spacecraft.'], spec: ['Built to published size', 'Built from published dimensions, with small details simplified.'], est: ['Partly estimated', 'The overall shape is reported, but some dimensions are estimates.'], stand: ['Generic stand-in', 'This shows a typical satellite of this kind, not this one’s real appearance.'] };
 
 /* returns a promise of {root, track, radius}; NASA files are fetched when first needed */
-const glbCache = {};
-function loadModel(key, sat, detailed) {
-  const base = SPEC[key] || SPEC.smallwing, s = detailed && base.hd ? { ...base.hd, file: innerWidth < 700 ? base.hd.small : base.hd.file } : base, root = new T.Group(), track = new T.Group(), body = new T.Group(); root.add(body, track);
+const glbCache = {}, BYTES = { issHD: 14807676, issMD: 6071332 }; /* the server compresses files, so the browser cannot tell their full size */
+const PROGRESS = {}; /* share of each file that has arrived */
+const fileOf = s => s.hd ? innerWidth < 700 ? s.hd.small : s.hd.file : s.file;
+function loadModel(key, sat, plain) {
+  const base = SPEC[key] || SPEC.smallwing, s = base.hd && !plain ? { ...base.hd, file: fileOf(base) } : base, root = new T.Group(), track = new T.Group(), body = new T.Group(); root.add(body, track);
   const done = () => { root.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = !m.material.transparent; }); root.updateMatrixWorld(true); const b = new T.Box3().setFromObject(root), c = b.getCenter(new T.Vector3()); root.children.forEach(k => k.position.sub(c)); return { root, track, radius: b.getSize(new T.Vector3()).length() / 2 }; };
   if (!s.file) { s.build(body, track, sat); return Promise.resolve(done()); }
   glbCache[s.file] = glbCache[s.file] || new Promise((ok, no) => {
     self.createImageBitmap = undefined; /* makes the loader read textures through <img>; the page's security policy blocks fetching blob: addresses */
-    new T.GLTFLoader().load('m/' + s.file + '.glb', g => ok(g.scene), undefined, no);
+    new T.GLTFLoader().load('m/' + s.file + '.glb', g => ok(g.scene), e => { PROGRESS[s.file] = Math.min(1, e.loaded / (BYTES[s.file] || e.total || Infinity)); }, no);
   });
   glbCache[s.file].catch(() => { delete glbCache[s.file]; });
   return glbCache[s.file].then(sc => {

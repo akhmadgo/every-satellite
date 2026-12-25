@@ -62,6 +62,7 @@ details{margin-top:14px;border-top:1px solid var(--line);padding-top:4px}summary
 #lnav{flex:none;display:flex;justify-content:space-between;gap:10px;width:100%;max-width:1240px;margin:0 auto;padding:10px 28px 14px}#lnav button{padding:0 20px}#lnav #lback:disabled{visibility:hidden}
 #lbody .cap{min-height:6em}.gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.gauges b{display:block;font:600 28px/1.1 "Barlow Semi Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.gauges span{color:var(--dim);font-size:15px}
 .film{display:flex;gap:12px;align-items:center;margin-top:14px}.film button{flex:none;min-width:110px}.film input{flex:1;padding:0;border:0;background:none;accent-color:var(--hot);min-height:36px}
+#wait{position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:1;pointer-events:none;color:var(--dim)}#wait[hidden]{display:none}
 #tags{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}.tag{position:absolute;left:0;top:0;font-size:14px;line-height:1.2;white-space:nowrap;text-shadow:0 0 4px #000,0 0 2px #000}.tag::before{content:none}.tag.up{margin:-28px 0 0 10px}.tag.dn{margin:10px 0 0 10px}.tag.tick{margin:-9px 0 0 0;padding-left:34px}.tag.tick::before{content:"";position:absolute;left:0;top:9px;width:28px;border-top:2px solid var(--ink)}.tag.layer{margin-top:-10px;font-weight:600;font-size:16px}
 #look{display:block;position:relative;width:100%;height:190px;margin-top:12px;padding:0;background:#23282e;overflow:hidden}#look[hidden]{display:none}#look:hover{background:#2b3138}
 #look canvas{position:static;width:100%;height:100%;cursor:pointer}#look span{position:absolute;left:10px;bottom:7px;font-size:14px;color:var(--ink)}
@@ -142,6 +143,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog p,dialog ul{margin:10px 0}dial
   <div id="lnav"><button id="lback">Back</button><button id="lnext" class="go">Next</button></div>
 </aside>
 <div id="tags" aria-hidden="true"></div>
+<p id="wait" role="status" hidden></p>
 
 <section id="time" class="pane" aria-label="Time">
   <button id="play" aria-label="Pause"></button>
@@ -175,10 +177,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}dialog p,dialog ul{margin:10px 0}dial
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/satellite.min.js"></script>
-<script src="fleet.js?v=6"></script>
-<script src="models.js?v=6"></script>
-<script src="app.js?v=6"></script>
-<script src="sound.js?v=6"></script>
-<script src="lessons.js?v=6"></script>
+<script src="fleet.js?v=7"></script>
+<script src="models.js?v=7"></script>
+<script src="app.js?v=7"></script>
+<script src="sound.js?v=7"></script>
+<script src="lessons.js?v=7"></script>
 </body>
 </html>
