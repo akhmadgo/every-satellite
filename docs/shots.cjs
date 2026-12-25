@@ -20,6 +20,8 @@ const jobs = [
   ['navigation', (g, w) => pick(g, 'Navigation').then(() => w(2500))],
   ['lesson-nose', (g, w) => film(g, w, 28)],
   ['lesson-release', (g, w) => film(g, w, 63)],
+  ['lesson-crash', async (g, w) => { await g.evaluate('globe.lesson(9)'); await w(2200); await g.evaluate(() => document.querySelectorAll('.chips button')[3].click()); await w(3500); }],
+  ['debris', async (g, w) => { await g.click('#debris'); await w(1200); }],
   ['lesson-air', (g, w) => lesson(g, w, 2, 1)],
   ['lesson-orbit', (g, w) => lesson(g, w, 0, 3)]];
 const only = process.argv.slice(2);
