@@ -91,7 +91,7 @@ const BREAKUPS = {
 };
 const DEBRIS = { label: 'Debris', color: '#ff5fd2' };
 function classify(r) {
-  const b = BREAKUPS[r.GROUP]; if (b) return { cat: 'debris', model: 'debris', op: b[1], what: b[2] };
+  const b = BREAKUPS[r.GROUP]; if (b) return { cat: 'debris', model: 'debris', op: b[1], what: / DEB/.test(r.OBJECT_NAME) ? b[2] : b[2].replace('A piece of', 'The main tracked remains of') };
   const n = r.OBJECT_NAME, mm = +r.MEAN_MOTION, geo = mm > .9 && mm < 1.1;
   const f = FLEET.find(x => x[0].test(n));
   if (f) {

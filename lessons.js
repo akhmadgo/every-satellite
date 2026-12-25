@@ -228,7 +228,7 @@ function talk() {
 const IRIDIUM = ['1 24946U 97051C   09040.78448243  .00000153  00000-0  47668-4 0  9994', '2 24946  86.3994 121.7028 0002288  85.1644 274.9812 14.34219863597336'], COSMOS = ['1 22675U 93036A   09040.49834364 -.00000001  00000-0  95251-5 0  9996', '2 22675  74.0355  19.4646 0016027  98.7014 261.5952 14.31135643817415'], CRASH = Date.UTC(2009, 1, 10, 16, 55, 59, 800);
 const HIT = [
   [0, 'On course', 'February 10, 2009. Iridium 33 is a working American phone satellite. Cosmos 2251 is a Russian one that died years earlier, so nobody can steer it. Their paths cross above Siberia. These are their real orbits.'],
-  [11, 'The crash', 'Slowed down 2,000 times. They meet almost at a right angle, at about 42,000 km/h, more than ten times as fast as a rifle bullet. In real time they would cross this picture faster than you can blink. Forecasts had them missing by more than 500 metres.'],
+  [11, 'The crash', 'Slowed down 2,000 times. They meet almost at a right angle, at about 42,000 km/h, more than ten times as fast as a rifle bullet. In real time they would cross this picture faster than you can blink. The last forecast that day had them missing by 584 metres.'],
   [20, 'The first hours', 'Both satellites are gone. The pieces keep nearly the same speed they had, so each group stays on its old path at first. Small differences in speed then stretch them out along it. This part is simulated.'],
   [34, 'Today', '']];
 function crash() {
