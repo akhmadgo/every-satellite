@@ -4,7 +4,7 @@ The MIT licence covers the code in this repository. The material below comes fro
 
 | Files | Source | Changes | Terms as we understand them |
 |---|---|---|---|
-| `data/satellites.csv`, `tests/reference.json` | [CelesTrak](https://celestrak.org) orbit data and satellite catalog, by Dr. T.S. Kelso, from US Space Force tracking | Joined into one table; the reference file adds computed positions | Freely available under CelesTrak's [usage policy](https://celestrak.org/usage-policy.php) |
+| `data/satellites.csv`, `data/debris.csv`, `tests/reference.json` | [CelesTrak](https://celestrak.org) orbit data and satellite catalog, by Dr. T.S. Kelso, from US Space Force tracking | Joined into one table; the reference file adds computed positions | Freely available under CelesTrak's [usage policy](https://celestrak.org/usage-policy.php) |
 | `data/stars.csv` | [HYG database](https://github.com/astronexus/HYG-Database) by David Nash | Only stars visible to the eye, four columns | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This file stays under that licence. |
 | `tex/day8k.jpg`, `tex/day4k.jpg`, `tex/night4k.jpg` | NASA Blue Marble and Black Marble, through [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api) | Resized and re-encoded | NASA imagery, generally free of copyright |
 | `tex/maps4k.jpg`, clouds | [Solar System Scope](https://www.solarsystemscope.com/textures/) | Resized, made grey, stored in one colour channel | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

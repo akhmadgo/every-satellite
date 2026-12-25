@@ -82,7 +82,16 @@ const FLEET = [
 const GROUPS = { stations: ['crew', 'cube3'], gnss: ['nav', 'navbox'], weather: ['earth', 'eosmall'], science: ['science', 'eosmall'], geodetic: ['science', 'sphere'], tdrss: ['earth', 'eobig'], resource: ['earth', 'eosmall'], military: ['military', 'eobig'], planet: ['earth', 'dove'], spire: ['earth', 'lemur'], cubesat: ['other', 'cube1'], geo: ['comms', 'geo'], radar: ['other', 'smallbox'], sarsat: ['comms', 'smallbox'], 'x-comm': ['comms', 'cube3'], 'other-comm': ['comms', 'smallbox'], engineering: ['other', 'smallbox'], education: ['other', 'cube1'] };
 const GROUP_TEXT = { crew: 'Released from or attached to a space station.', nav: 'Carries a navigation or positioning signal.', earth: 'Observes Earth’s surface or weather.', science: 'Science mission.', military: 'Military satellite.', comms: 'Communications satellite.', other: 'Small, experimental or student satellite.' };
 
+/* breakups whose pieces have public positions; the date is when they broke up */
+const BREAKUPS = {
+  'fengyun-1c-debris': ['2007-01-11', 'Chinese missile test, 2007', 'A piece of Fengyun-1C, an old weather satellite that China destroyed in a missile test.'],
+  'cosmos-2251-debris': ['2009-02-10', '2009 satellite crash', 'A piece of Cosmos 2251, a dead Russian satellite that hit Iridium 33.'],
+  'iridium-33-debris': ['2009-02-10', '2009 satellite crash', 'A piece of Iridium 33, a working phone satellite that was hit by Cosmos 2251.'],
+  'cosmos-1408-debris': ['2021-11-15', 'Russian missile test, 2021', 'A piece of Cosmos 1408, a dead satellite that Russia destroyed in a missile test.']
+};
+const DEBRIS = { label: 'Debris', color: '#ff5fd2' };
 function classify(r) {
+  const b = BREAKUPS[r.GROUP]; if (b) return { cat: 'debris', model: 'debris', op: b[1], what: b[2] };
   const n = r.OBJECT_NAME, mm = +r.MEAN_MOTION, geo = mm > .9 && mm < 1.1;
   const f = FLEET.find(x => x[0].test(n));
   if (f) {

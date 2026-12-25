@@ -22,7 +22,7 @@ const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(45, 1, .01, 2000), 
 const small = R.capabilities.maxTextureSize < 8192 || innerWidth < 700;
 
 /* ---------- loading with progress ---------- */
-const parts = {}; const total = { sats: 2.6e6, stars: 2.3e5, day: small ? 1.23e6 : 3.64e6, night: 4.7e5, maps: 2.55e6 };
+const parts = {}; const total = { sats: 2.6e6, debris: 3.4e5, stars: 2.3e5, day: small ? 1.23e6 : 3.64e6, night: 4.7e5, maps: 2.55e6 };
 const bump = (k, b) => { parts[k] = Math.min(b, total[k]); const s = Object.values(parts).reduce((a, x) => a + x, 0), t = Object.values(total).reduce((a, x) => a + x, 0); $('bar').firstChild.style.width = 100 * s / t + '%'; $('msg').textContent = `Loading orbits and Earth imagery, ${(s / 1e6).toFixed(1)} of ${(t / 1e6).toFixed(1)} MB`; };
 async function bytes(url, k) { const r = await fetch(url); if (!r.ok) throw Error(url + ' ' + r.status); const rd = r.body.getReader(), a = []; let n = 0; for (; ;) { const { done, value } = await rd.read(); if (done) break; a.push(value); n += value.length; bump(k, n); } bump(k, total[k]); return new Blob(a); }
 const text = (u, k) => bytes(u, k).then(b => b.text());
@@ -107,17 +107,20 @@ function where(i, out) { const A = keyA.buf, B = keyB.buf, o = i * 6; if (!A[o] 
 /* ---------- catalog ---------- */
 const meta = {};
 function useCatalog(rows) {
+  rows = rows.concat(debrisRows);
   sats = rows.map(r => { const k = r.NORAD_CAT_ID, m = meta[k] || {}; r.GROUP = r.GROUP || m.GROUP || ''; r.OWNER = r.OWNER || m.OWNER || ''; r.LAUNCH = r.LAUNCH || m.LAUNCH || ''; if (!meta[k]) meta[k] = { GROUP: r.GROUP, OWNER: r.OWNER, LAUNCH: r.LAUNCH };
     const c = classify(r); return { name: r.OBJECT_NAME, id: k, rec: r, ...c, find: (r.OBJECT_NAME + ' ' + c.op + ' ' + k + ' ' + (OWNERS[r.OWNER] || '')).toLowerCase(), day: r.LAUNCH ? Date.parse(r.LAUNCH + 'T00:00Z') / DAY - 20000 : 0 }; });
   N = sats.length; const ep = sats.map(s => Date.parse(s.rec.EPOCH + 'Z')).sort((a, b) => a - b); dataT = ep[N >> 1];
-  const col = new Float32Array(N * 3), id = new Float32Array(N), c = new THREE.Color(); sats.forEach((s, i) => { c.set(CATS[s.cat].color); col.set([c.r, c.g, c.b], i * 3); id[i] = i; });
+  const col = new Float32Array(N * 3), id = new Float32Array(N), c = new THREE.Color(); sats.forEach((s, i) => { c.set((CATS[s.cat] || DEBRIS).color); col.set([c.r, c.g, c.b], i * 3); id[i] = i; });
   pg.setAttribute('color', new THREE.BufferAttribute(col, 3)); pg.setAttribute('id', new THREE.BufferAttribute(id, 1)); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); pg.setDrawRange(0, N); refilter();
   W.postMessage({ recs: sats.map(s => s.rec) }); jump(); drawCats(); drawList();
 }
 let mask = null; /* set by lessons: a test that replaces the type filter */
-const shown = s => mask ? mask(s) : !filter.size || filter.has(s.cat);
+let debrisOn = false, debrisRows = [];
+const shown = s => s.cat === 'debris' ? mask ? !!mask.debris && mask(s) : debrisOn : mask ? !mask.debris && mask(s) : !filter.size || filter.has(s.cat);
 let nShown = 0;
-function refilter() { const a = new Float32Array(N * 2); let n = 0; sats.forEach((s, i) => { const ok = shown(s); a[i * 2] = ok ? 0 : 1; a[i * 2 + 1] = s.day; n += ok; }); pg.setAttribute('meta', new THREE.BufferAttribute(a, 2)); nShown = n; $('count').textContent = filter.size || mask ? `Showing ${fmt(n)} of ${fmt(N)}` : `${fmt(N)} working satellites`; }
+const live0 = () => N - debrisRows.length; /* satellites, without the debris */
+function refilter() { const a = new Float32Array(N * 2); let n = 0; sats.forEach((s, i) => { const ok = shown(s); a[i * 2] = ok ? 0 : 1; a[i * 2 + 1] = s.day; n += ok; }); pg.setAttribute('meta', new THREE.BufferAttribute(a, 2)); nShown = n; const d = debrisOn && !mask ? debrisRows.length : 0; $('count').textContent = mask && mask.debris ? `Showing ${fmt(n)} pieces of debris` : (filter.size || mask ? `Showing ${fmt(n - d)} of ${fmt(live0())}` : `${fmt(live0())} working satellites`) + (d ? ` and ${fmt(d)} pieces of debris` : ''); }
 
 /* ---------- selected satellite ---------- */
 const rec = s => s.sr || (s.sr = satellite.json2satrec(s.rec));
@@ -132,10 +135,10 @@ function drawOrbit() { const s = sats[sel], per = 1440 / +s.rec.MEAN_MOTION * 6e
 function select(i, close) {
   globe.leave();
   sel = i; PU.sel.value = i; const s = sats[i], r = s.rec, sp = SPEC[s.model]; $('card').hidden = false; ring.visible = orbit.visible = foot.visible = true; drawOrbit();
-  $('name').textContent = s.name; $('kind').lastChild.textContent = `${CATS[s.cat].label}, ${s.op}`; $('kind').firstChild.style.setProperty('--c', CATS[s.cat].color); $('what').textContent = s.what;
+  $('name').textContent = s.name; $('kind').lastChild.textContent = `${(CATS[s.cat] || DEBRIS).label}, ${s.op}`; $('kind').firstChild.style.setProperty('--c', (CATS[s.cat] || DEBRIS).color); $('what').textContent = s.what;
   const mm = +r.MEAN_MOTION, a = Math.cbrt(398600.4418 / (mm * 2 * Math.PI / 86400) ** 2), e = +r.ECCENTRICITY, lo = a * (1 - e) - 6378.1, hi = a * (1 + e) - 6378.1, per = 1440 / mm;
   const launched = r.LAUNCH ? new Date(r.LAUNCH + 'T12:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not listed';
-  const stand = sp.trust === 'stand', rows = [['Launched', launched], ['Orbit height', hi - lo < 15 ? `${fmt((lo + hi) / 2)} km` : `${fmt(lo)} to ${fmt(hi)} km`], ['One orbit', per < 200 ? `${fmt(per)} min` : `${fmt(per / 60, 1)} hours`], ['Tilt to equator', `${fmt(+r.INCLINATION, 1)}°`], ['Size', sp.size], ['Mass', sp.mass], ['Registered to', OWNERS[r.OWNER] || r.OWNER || 'Not listed'], ['Catalog number', s.id]];
+  const stand = sp.trust === 'stand', rows = [[s.cat === 'debris' ? 'Broke up' : 'Launched', launched], ['Orbit height', hi - lo < 15 ? `${fmt((lo + hi) / 2)} km` : `${fmt(lo)} to ${fmt(hi)} km`], ['One orbit', per < 200 ? `${fmt(per)} min` : `${fmt(per / 60, 1)} hours`], ['Tilt to equator', `${fmt(+r.INCLINATION, 1)}°`], ['Size', sp.size], ['Mass', sp.mass], ['Registered to', OWNERS[r.OWNER] || r.OWNER || 'Not listed'], ['Catalog number', s.id]];
   $('facts').replaceChildren(...rows.flatMap(([k, v]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = k; d.textContent = v; return [t, d]; }));
   const [h, txt] = TRUST[sp.trust], mp = $('model').lastElementChild; $('model').firstElementChild.textContent = '3D model: ' + h.toLowerCase().replace('nasa 3d', 'NASA 3D'); mp.textContent = (stand && sp.note ? '' : txt + ' ') + (sp.note ? sp.note + ' ' : ''); if (sp.src) { const l = document.createElement('a'); l.href = sp.src; l.textContent = sp.file ? 'Model source' : 'Source'; mp.append(l); } if (sp.ref) { const l = document.createElement('a'); l.href = sp.ref; l.textContent = 'Size and mass source'; mp.append(' ', l); }
   showLook(i); $('card').scrollTop = 0; if (close) goNear(); else if (mode === 'near') goNear(); else buttons(); $('left').classList.remove('open'); $('browse').setAttribute('aria-expanded', 'false'); $('browse').textContent = 'Find'; liveInfo();
@@ -177,13 +180,15 @@ function shadow(p) { const s = U.sun.value, d = p.dot(s); if (d > 0) return 1; c
 
 /* ---------- lists ---------- */
 const PICKS = [['ISS (ZARYA)', 'Space Station'], ['CSS (TIANHE)', 'Tiangong station'], ['HST', 'Hubble Space Telescope'], [/^STARLINK-3[5-8]\d{3}$/, 'A Starlink V2 Mini'], [/^STARLINK-40\d{3}$/, 'A Starlink V3'], [/^SPACEMOBILE-00[6-9]/, 'A BlueBird phone satellite'], ['GOES 19', 'GOES weather satellite'], [/^NAVSTAR 8\d/, 'A GPS satellite']];
-const li = (i, label, sub) => { const b = document.createElement('button'), d = document.createElement('i'), s = document.createElement('span'), t = document.createElement('b'); d.className = 'dot'; d.style.setProperty('--c', CATS[sats[i].cat].color); s.textContent = label; t.textContent = sub; b.append(d, s, t); b.onclick = () => { if (filter.size && !filter.has(sats[i].cat)) { filter.clear(); refilter(); drawCats(); } select(i, true); }; return b; };
+const li = (i, label, sub) => { const b = document.createElement('button'), d = document.createElement('i'), s = document.createElement('span'), t = document.createElement('b'); d.className = 'dot'; d.style.setProperty('--c', (CATS[sats[i].cat] || DEBRIS).color); s.textContent = label; t.textContent = sub; b.append(d, s, t); b.onclick = () => { if (sats[i].cat === 'debris') { if (!debrisOn) { debrisOn = true; refilter(); drawCats(); } } else if (filter.size && !filter.has(sats[i].cat)) { filter.clear(); refilter(); drawCats(); } select(i, true); }; return b; };
 function drawList() { const q = $('q').value.trim().toLowerCase(), L = $('list'); if (!q) { L.replaceChildren(...PICKS.map(([p, l]) => { const i = sats.findIndex(s => typeof p === 'string' ? s.name === p : p.test(s.name)); return i < 0 ? '' : li(i, l, ''); })); $('cats').hidden = false; drawCats(); return; }
   const w = q.split(/\s+/), alias = { iss: 'iss (zarya)', hubble: 'hst', gps: 'navstar', tiangong: 'css (tianhe)', leo: 'kuiper' }, a = alias[q], hit = []; let n = 0; sats.forEach((s, i) => { if (w.every(x => s.find.includes(x)) || a && s.find.includes(a)) { n++; const nm = s.name.toLowerCase(); hit.push([a && nm.startsWith(a) ? -1 : nm === q ? 0 : nm.startsWith(q) ? 1 : nm.includes(q) ? 2 : 3, i]); } }); hit.sort((x, y) => x[0] - y[0]);
-  L.replaceChildren(...hit.slice(0, 60).map(h => li(h[1], sats[h[1]].name, sats[h[1]].id))); $('cats').hidden = true; $('hint').textContent = n ? n > 60 ? `First 60 of ${fmt(n)} matches` : `${fmt(n)} match${n > 1 ? 'es' : ''}` : 'No satellite matches. Try an operator, such as SpaceX or Planet.'; }
+  L.replaceChildren(...hit.slice(0, 60).map(h => li(h[1], sats[h[1]].name, sats[h[1]].id))); $('cats').hidden = $('debris').hidden = true; $('hint').textContent = n ? n > 60 ? `First 60 of ${fmt(n)} matches` : `${fmt(n)} match${n > 1 ? 'es' : ''}` : 'No satellite matches. Try an operator, such as SpaceX or Planet.'; }
 /* after picking a type: leave any close-up and stand far enough back to see all of them */
 function showTypes() { const base = innerWidth < 860 ? 31 : 25, want = filter.has('comms') ? 105 : filter.has('nav') ? 75 : base; if (mode === 'near') cam.d = cam.td = want; else if (want > base ? cam.td < want : cam.td > 60) cam.td = want; if (sel >= 0 && !shown(sats[sel])) deselect(); else if (mode === 'near') goEarth(); }
-function drawCats() { const n = {}; sats.forEach(s => n[s.cat] = (n[s.cat] || 0) + 1); $('cats').className = filter.size ? 'some' : ''; if (!$('q').value.trim()) $('hint').textContent = filter.size ? 'Click any dot to see that satellite. Click a type again to clear it.' : 'Pick types to show only those.'; $('cats').replaceChildren(...Object.entries(CATS).map(([k, c]) => { const b = document.createElement('button'); b.setAttribute('aria-pressed', filter.has(k)); b.innerHTML = `<i class="dot" style="--c:${c.color}"></i><span>${c.label}</span><b>${fmt(n[k] || 0)}</b>`; b.onclick = () => { globe.leave(); const on = !filter.has(k); on ? filter.add(k) : filter.delete(k); refilter(); drawCats(); if (on) showTypes(); $('cats').querySelectorAll('button')[Object.keys(CATS).indexOf(k)].focus(); }; return b; })); }
+function drawCats() { const n = {}; sats.forEach(s => n[s.cat] = (n[s.cat] || 0) + 1); { const b = $('debris'); b.hidden = !debrisRows.length; b.setAttribute('aria-pressed', debrisOn); b.lastElementChild.textContent = fmt(debrisRows.length); } $('cats').className = filter.size ? 'some' : ''; if (!$('q').value.trim()) $('hint').textContent = filter.size ? 'Click any dot to see that satellite. Click a type again to clear it.' : 'Pick types to show only those.'; $('cats').replaceChildren(...Object.entries(CATS).map(([k, c]) => { const b = document.createElement('button'); b.setAttribute('aria-pressed', filter.has(k)); b.innerHTML = `<i class="dot" style="--c:${c.color}"></i><span>${c.label}</span><b>${fmt(n[k] || 0)}</b>`; b.onclick = () => { globe.leave(); const on = !filter.has(k); on ? filter.add(k) : filter.delete(k); refilter(); drawCats(); if (on) showTypes(); $('cats').querySelectorAll('button')[Object.keys(CATS).indexOf(k)].focus(); }; return b; })); }
+
+$('debris').onclick = () => { globe.leave(); debrisOn = !debrisOn; refilter(); drawCats(); if (debrisOn && mode === 'near') goEarth(); if (!debrisOn && sel >= 0 && sats[sel].cat === 'debris') deselect(); };
 
 /* ---------- time controls ---------- */
 const icon = () => { $('play').innerHTML = playing ? '<svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>' : '<svg viewBox="0 0 18 18"><path d="M4 1l12 8-12 8z"/></svg>'; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
@@ -229,7 +234,7 @@ function target() { /* where the camera should be this frame */
   if (mode === 'near' && sel >= 0) { const e = exact(sel, simT); if (e) { const F = frame(e), o = V(Math.cos(near.el) * Math.cos(near.az), Math.sin(near.el), Math.cos(near.el) * Math.sin(near.az)).multiplyScalar(near.d).applyMatrix4(F), y = V(0, 1, 0).applyMatrix4(F); X.lookAt(o, V(), y); return { p: e.p.clone().addScaledVector(o, 1e-6), q: new THREE.Quaternion().setFromRotationMatrix(X), o, e, F }; } }
   const p = V(Math.cos(cam.el) * Math.sin(cam.az), Math.sin(cam.el), Math.cos(cam.el) * Math.cos(cam.az)).multiplyScalar(cam.d); if (lock) p.applyAxisAngle(up, gm); X.lookAt(p, V(), up); return { p, q: new THREE.Quaternion().setFromRotationMatrix(X) }; }
 let ox = null, oy = 0, held = null, zoomNow = 1; /* held: a fixed camera a lesson asks for, {p, q, zoom} */
-function shift(dt) { /* glide the view centre so side panels don't cover the subject */ const w = innerWidth, h = innerHeight, wide = w > 860, card = !$('card').hidden || !$('learn').hidden, tx = wide ? card ? -22 : 150 : 0, ty = wide ? -30 : card ? -h * ($('learn').hidden ? .23 : .25) : 0, k = ox === null || calm ? 1 : 1 - Math.exp(-dt / 320); ox = (ox ?? tx) + (tx - (ox ?? tx)) * k; oy += (ty - oy) * k; for (const c of [C, C2]) c.setViewOffset(w, h, -ox, -oy, w, h); }
+function shift(dt) { /* glide the view centre so side panels don't cover the subject */ const w = innerWidth, h = innerHeight, wide = w > 860, card = !$('card').hidden || !$('learn').hidden, les = !$('learn').hidden, full = les && $('learn').classList.contains('list'), tx = les ? 0 : wide ? card ? -22 : 150 : 0, ty = full ? 0 : les ? -$('learn').offsetHeight / 2 + (wide ? 0 : 26) : wide ? -30 : card ? -h * .23 : 0, k = ox === null || calm ? 1 : 1 - Math.exp(-dt / 320); ox = (ox ?? tx) + (tx - (ox ?? tx)) * k; oy += (ty - oy) * k; for (const c of [C, C2]) c.setViewOffset(w, h, -ox, -oy, w, h); }
 const ease = (u, a, b) => { const x = clamp((u - a) / (b - a), 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
 /* Flight to a satellite: the camera swings gently onto the straight line it will finish on, already facing the satellite,
    and glides in along that line, distance shrinking evenly on a log scale. From one satellite to another it lifts off first.
@@ -257,20 +262,22 @@ function tick(now) {
   globe.onTick(dt); drawLook(dt); R.clear(); R.render(S, C);
   if (mode === 'near' && modelNow && off && g.e && off.length() < 2e6) { const d = off.length(), r = modelNow.radius; modelNow.root.quaternion.setFromRotationMatrix(g.F); const l = U.sun.value.clone().applyMatrix4(g.F.clone().transpose()); modelNow.track.rotation.z = Math.atan2(-l.x, l.y); if (SPEC[sats[sel].model].yaw) modelNow.root.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(-l.x, -l.z))); const sh = shadow(g.e.p), dayside = clamp(g.e.p.clone().normalize().dot(U.sun.value) + .25, 0, 1); if (shadeN++ % 8 === 0) fitShadow(sunL, U.sun.value, r); sunL.intensity = 3.1 * sh; skyL.position.copy(g.e.p).normalize(); skyL.intensity = .1 + .55 * (1 - sh) + .8 * dayside * clamp(1.6 - (g.e.p.length() - RE) / 12, .15, 1); modelNow.root.traverse(m => { if (m.material) m.material.envMapIntensity = .4 + .47 * sh; });
     C2.position.copy(off); C2.quaternion.copy(C.quaternion); C2.near = Math.max(d - r * 1.3, d * .02); C2.far = d + r * 1.5; C2.updateProjectionMatrix(); R.clearDepth(); R.render(S2, C2); }
+  if (globe.over) { const o = globe.over, off = C.position.clone().sub(o.at).multiplyScalar(1e6), d = off.length(); if (d < 3e5) { C2.position.copy(off); C2.quaternion.copy(C.quaternion); C2.near = clamp(d * .04, .3, 500); C2.far = 7e4 + d * 2; C2.updateProjectionMatrix(); R.clearDepth(); R.render(o.scene, C2); } }
   if (now - slow > 250) { slow = now; clock(); liveInfo(); }
   if (mouse && ++fc % 5 === 0 && !P.size) tip(pick(...mouse, 9));
 }
 
 /* ---------- what lessons.js may use ---------- */
 let wasLive = true;
+const fit = () => $('learn').hidden ? 1 : innerWidth <= 860 ? 1.75 : 1.28; /* stand further back when a lesson's panel covers the bottom of the screen */
 const globe = window.globe = {
-  S, C, V, RE, FLAT, RAD, exact, leave() { }, onTick() { }, get sats() { return sats; }, get t() { return simT; }, get gm() { return gm; }, get fly() { return fly; },
+  S, C, V, RE, FLAT, RAD, exact, calm, teme, over: null, /* over: {scene, at}: a scene in metres around the point `at`, drawn on top */ get env() { return S2.environment; }, get sun() { return U.sun.value; }, leave() { }, onTick() { }, get sats() { return sats; }, get t() { return simT; }, get gm() { return gm; }, get fly() { return fly; },
   turnAt: ms => satellite.gstime(new Date(ms)),
-  begin() { wasLive = live; if (sel >= 0) deselect(); filter.clear(); refilter(); drawCats(); $('left').classList.remove('open'); $('browse').setAttribute('aria-expanded', 'false'); $('browse').textContent = 'Find'; },
+  begin() { debrisOn = false; wasLive = live; if (sel >= 0) deselect(); filter.clear(); refilter(); drawCats(); $('left').classList.remove('open'); $('browse').setAttribute('aria-expanded', 'false'); $('browse').textContent = 'Find'; },
   end() { if (wasLive) $('now').onclick(); },
   /* look from distance d (thousands of km) and angle el; az is optional */
-  view(d, el, az) { idle = 0; cam.td = d; cam.tel = el; if (az !== undefined) { cam.taz = az; while (cam.az - az > Math.PI) cam.az -= 2 * Math.PI; while (az - cam.az > Math.PI) cam.az += 2 * Math.PI; } },
-  dist(d) { cam.td = d * (innerWidth <= 860 ? 1.55 : 1); },
+  view(d, el, az) { idle = 0; cam.td = d * fit(); cam.tel = el; if (az !== undefined) { cam.taz = az; while (cam.az - az > Math.PI) cam.az -= 2 * Math.PI; while (az - cam.az > Math.PI) cam.az += 2 * Math.PI; } },
+  dist(d) { cam.td = d * fit(); },
   /* flat direction from Earth's centre to where the camera is heading */
   facing() { const v = V(Math.sin(cam.taz), 0, Math.cos(cam.taz)); return lock ? v.applyAxisAngle(V(0, 1, 0), gm) : v; },
   sunEquator(turn) { return U.sun.value.clone().setY(0).normalize().applyAxisAngle(V(0, 1, 0), turn); },
@@ -286,9 +293,9 @@ let startWith = {};
 function start() { loaded = true; const s = U.sun.value.copy(sunDir(simT)); const v = s.clone().applyAxisAngle(up, .75); cam.az = cam.taz = Math.atan2(v.x, v.z); cam.d = cam.td = innerWidth < 860 ? 31 : 25; if (startWith.az) Object.assign(cam, startWith.az); icon(); clock(); requestAnimationFrame(t => { prev = t; tick(t); $('load').classList.add('off'); }); if (startWith.sel) { const i = sats.findIndex(s => s.id === startWith.sel); if (i >= 0) select(i, startWith.near); } window.app = { select: (n, c) => select(sats.findIndex(s => s.name === n), c), get sats() { return sats; }, setTime, get cam() { return cur(); }, exact, where, get mode() { return mode; }, info: R.info, get fly() { return fly; }, get model() { return modelNow; }, sunDir, moonPos, C, get t() { return simT; }, get keys() { return keyA && keyA.t; } }; }
 async function boot(d) {
   startWith = d || {}; if (startWith.t) { simT = anchor = startWith.t; live = false; } if (startWith.speed) { speed = startWith.speed; $('speed').value = String(speed); } if (startWith.paused) playing = false; if (startWith.filter) filter = new Set(startWith.filter);
-  try { W = new Worker('worker.js'); W.onmessage = e => got(e.data); W.onerror = e => { $('msg').textContent = 'The orbit calculator could not start. Reload the page to try again.'; };
-    const [a, b, dy, nt, mp] = await Promise.all([text('data/satellites.csv', 'sats'), text('data/stars.csv', 'stars'), tex(small ? 'tex/day4k.jpg' : 'tex/day8k.jpg', 'day'), tex('tex/night4k.jpg', 'night'), tex('tex/maps4k.jpg', 'maps')]);
-    U.day.value = dy; U.night.value = nt; U.maps.value = mp; stars(csv(b)); $('msg').textContent = 'Working out positions'; useCatalog(csv(a));
+  try { W = new Worker('worker.js?v=4'); W.onmessage = e => got(e.data); W.onerror = e => { $('msg').textContent = 'The orbit calculator could not start. Reload the page to try again.'; };
+    const [a, db, b, dy, nt, mp] = await Promise.all([text('data/satellites.csv', 'sats'), text('data/debris.csv', 'debris').catch(() => ''), text('data/stars.csv', 'stars'), tex(small ? 'tex/day4k.jpg' : 'tex/day8k.jpg', 'day'), tex('tex/night4k.jpg', 'night'), tex('tex/maps4k.jpg', 'maps')]);
+    U.day.value = dy; U.night.value = nt; U.maps.value = mp; stars(csv(b)); $('msg').textContent = 'Working out positions'; debrisRows = db ? csv(db).map(r => ({ ...r, LAUNCH: BREAKUPS[r.GROUP][0] })) : []; useCatalog(csv(a));
   } catch (e) { console.error(e); $('msg').textContent = 'Some files did not load. Check your connection and reload the page.'; } }
 window.claude?.hot?.snapshot(() => ({ t: live ? 0 : simT, speed, paused: !playing, filter: [...filter], sel: sel >= 0 ? sats[sel].id : null, near: mode === 'near', az: { az: cam.az, taz: cam.az, el: cam.el, tel: cam.el, d: cam.d, td: cam.d } }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot({});

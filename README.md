@@ -9,7 +9,8 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 - **See them all:** each dot is a real satellite in its computed position, over an Earth with the right day and night.
 - **Go up close:** click one to fly to it and see its shape, size, mass, operator, height and speed.
 - **Move through time:** drag the time bar, pick a date, or speed time up.
-- **Learn how it works:** eight short lessons that move the globe: why satellites stay up, the layers of the air, the three heights, tilted paths, how they get there, how they talk to the ground and how they come down.
+- **Learn how it works:** ten short full-screen lessons: why satellites stay up, a launch from lift-off to letting go, the layers of the air, the three heights, tilted paths, how they get there, how they talk to the ground, how they come down and the 2009 crash.
+- **See the debris:** switch on 2,685 real pieces from four breakups.
 - **Filter and search:** show only Starlink, navigation, weather, military and so on, or find one by name.
 
 | | |
@@ -18,6 +19,8 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 | ![The Hubble Space Telescope](docs/hubble.jpg) <br> Hubble | ![A Starlink satellite with two solar wings](docs/starlink.jpg) <br> A Starlink V2 Mini |
 | ![Only the Starlink satellites](docs/starlinks.jpg) <br> All 11,161 Starlinks | ![Navigation satellites far from Earth](docs/navigation.jpg) <br> GPS and other navigation satellites, much higher up |
 | ![A lesson showing the layers of the atmosphere](docs/lesson-air.jpg) <br> Lesson: the layers of the air, to true scale | ![A lesson with a cannonball in a stretched orbit](docs/lesson-orbit.jpg) <br> Lesson: how fast is fast enough to stay up? |
+| ![A rocket dropping its nose cover above the Earth](docs/lesson-nose.jpg) <br> Lesson: the nose opens above the air | ![A satellite unfolding next to an empty rocket stage](docs/lesson-release.jpg) <br> Lesson: letting go |
+| ![Debris from the 2009 crash spread around the Earth](docs/lesson-crash.jpg) <br> Lesson: pieces of the 2009 crash, where they are today | ![Earth with satellites and debris](docs/debris.jpg) <br> The debris switch: pieces from four breakups in pink |
 
 ## Run it on your computer
 
@@ -49,6 +52,8 @@ The orbit data is a snapshot from December 25, 2026. Orbits drift, so positions 
 | Sizes and masses | Mostly from Wikipedia and operators' pages, linked in the page. Some that could not be confirmed say "unverified". |
 | Direction a satellite points | Approximate. |
 | Ships docked at space stations | Not shown attached. |
+| Debris | Real positions, but only for four breakups: about a fifth of the 12,500 pieces tracked. What each piece looks like is imagined. |
+| The 2009 crash | The approach uses both satellites' last published orbits. The pieces in the first hours are simulated; the ones shown today are real. |
 | Clouds | A fixed picture, not today's weather. |
 | Light in Earth's shadow | Brighter than in real life, so you can see the satellite. |
 
