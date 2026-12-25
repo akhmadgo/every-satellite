@@ -11,6 +11,7 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 - **Move through time:** drag the time bar, pick a date, or speed time up.
 - **Learn how it works:** ten short full-screen lessons: why satellites stay up, a launch from lift-off to letting go, the layers of the air, the three heights, tilted paths, how they get there, how they talk to the ground, how they come down and the 2009 crash.
 - **See the debris:** switch on 2,684 real pieces from four breakups.
+- **Turn the sound on:** the rocket's roar fades as it leaves the air, because space is silent. The soft background tone is made up. It is all generated in the browser, with no audio files.
 - **Filter and search:** show only Starlink, navigation, weather, military and so on, or find one by name.
 
 | | |
