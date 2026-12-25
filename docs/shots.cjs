@@ -8,6 +8,7 @@ const close = (g, name) => g.evaluate(async name => {
   await w(400); app.select(app.sats[i].name, true);
 }, name);
 const pick = (g, n) => g.evaluate(n => [...document.querySelectorAll('#cats button')].find(b => b.textContent.startsWith(n)).click(), n);
+const lesson = async (g, w, i, k) => { await g.evaluate(i => globe.lesson(i), i); await w(2500); await g.evaluate(k => document.querySelectorAll('#lbody .chips button')[k].click(), k); await w(3500); };
 const jobs = [
   ['earth', async () => { }],
   ['station', (g, w) => close(g, 'ISS (ZARYA)').then(() => w(7000))],
@@ -15,6 +16,8 @@ const jobs = [
   ['hubble', (g, w) => close(g, 'HST').then(() => w(4800))],
   ['starlink', (g, w) => close(g, 'st2').then(() => w(4800))],
   ['starlinks', (g, w) => pick(g, 'Starlink').then(() => w(1800))],
-  ['navigation', (g, w) => pick(g, 'Navigation').then(() => w(2500))]];
+  ['navigation', (g, w) => pick(g, 'Navigation').then(() => w(2500))],
+  ['lesson-air', (g, w) => lesson(g, w, 1, 1)],
+  ['lesson-orbit', (g, w) => lesson(g, w, 0, 3)]];
 const only = process.argv.slice(2);
 run(jobs.filter(j => !only.length || only.includes(j[0])).map(([n, f]) => [n, async (g, w) => { await f(g, w); await g.screenshot({ path: `${__dirname}/${n}.jpg`, type: 'jpeg', quality: 86 }); }])).then(process.exit);

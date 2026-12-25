@@ -114,9 +114,10 @@ function useCatalog(rows) {
   pg.setAttribute('color', new THREE.BufferAttribute(col, 3)); pg.setAttribute('id', new THREE.BufferAttribute(id, 1)); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); pg.setDrawRange(0, N); refilter();
   W.postMessage({ recs: sats.map(s => s.rec) }); jump(); drawCats(); drawList();
 }
-const shown = s => !filter.size || filter.has(s.cat);
+let mask = null; /* set by lessons: a test that replaces the type filter */
+const shown = s => mask ? mask(s) : !filter.size || filter.has(s.cat);
 let nShown = 0;
-function refilter() { const a = new Float32Array(N * 2); let n = 0; sats.forEach((s, i) => { const ok = shown(s); a[i * 2] = ok ? 0 : 1; a[i * 2 + 1] = s.day; n += ok; }); pg.setAttribute('meta', new THREE.BufferAttribute(a, 2)); nShown = n; $('count').textContent = filter.size ? `Showing ${fmt(n)} of ${fmt(N)}` : `${fmt(N)} working satellites`; }
+function refilter() { const a = new Float32Array(N * 2); let n = 0; sats.forEach((s, i) => { const ok = shown(s); a[i * 2] = ok ? 0 : 1; a[i * 2 + 1] = s.day; n += ok; }); pg.setAttribute('meta', new THREE.BufferAttribute(a, 2)); nShown = n; $('count').textContent = filter.size || mask ? `Showing ${fmt(n)} of ${fmt(N)}` : `${fmt(N)} working satellites`; }
 
 /* ---------- selected satellite ---------- */
 const rec = s => s.sr || (s.sr = satellite.json2satrec(s.rec));
@@ -129,6 +130,7 @@ let orbitT = 0, sunL, skyL;
 { sunL = new THREE.DirectionalLight('#fff6e8', 3); skyL = new THREE.HemisphereLight('#0c0f14', '#7f9fc4', .8); S2.add(sunL, sunL.target, skyL); const e = new THREE.Scene(); e.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: `varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, fragmentShader: `varying vec3 p;void main(){vec3 c=mix(vec3(.30,.42,.60),vec3(.02,.025,.035),smoothstep(-.35,.05,p.y)); float s=max(dot(p,normalize(vec3(.4,.7,.5))),0.); c+=vec3(1.,.95,.85)*(pow(s,40.)*5.+pow(s,6.)*.35); gl_FragColor=vec4(c,1.);}` }))); const pm = new THREE.PMREMGenerator(R); S2.environment = pm.fromScene(e, .03).texture; }
 function drawOrbit() { const s = sats[sel], per = 1440 / +s.rec.MEAN_MOTION * 6e4, n = +s.rec.ECCENTRICITY > .2 ? 720 : 360, a = []; for (let i = 0; i <= n; i++) { const e = exact(sel, simT - per / 2 + per * i / n); if (e) a.push(e.p.x, e.p.y, e.p.z); } orbit.geometry.dispose(); orbit.geometry = new THREE.BufferGeometry(); orbit.geometry.setAttribute('position', new THREE.Float32BufferAttribute(a, 3)); orbitT = simT; }
 function select(i, close) {
+  globe.leave();
   sel = i; PU.sel.value = i; const s = sats[i], r = s.rec, sp = SPEC[s.model]; $('card').hidden = false; ring.visible = orbit.visible = foot.visible = true; drawOrbit();
   $('name').textContent = s.name; $('kind').lastChild.textContent = `${CATS[s.cat].label}, ${s.op}`; $('kind').firstChild.style.setProperty('--c', CATS[s.cat].color); $('what').textContent = s.what;
   const mm = +r.MEAN_MOTION, a = Math.cbrt(398600.4418 / (mm * 2 * Math.PI / 86400) ** 2), e = +r.ECCENTRICITY, lo = a * (1 - e) - 6378.1, hi = a * (1 + e) - 6378.1, per = 1440 / mm;
@@ -181,7 +183,7 @@ function drawList() { const q = $('q').value.trim().toLowerCase(), L = $('list')
   L.replaceChildren(...hit.slice(0, 60).map(h => li(h[1], sats[h[1]].name, sats[h[1]].id))); $('cats').hidden = true; $('hint').textContent = n ? n > 60 ? `First 60 of ${fmt(n)} matches` : `${fmt(n)} match${n > 1 ? 'es' : ''}` : 'No satellite matches. Try an operator, such as SpaceX or Planet.'; }
 /* after picking a type: leave any close-up and stand far enough back to see all of them */
 function showTypes() { const base = innerWidth < 860 ? 31 : 25, want = filter.has('comms') ? 105 : filter.has('nav') ? 75 : base; if (mode === 'near') cam.d = cam.td = want; else if (want > base ? cam.td < want : cam.td > 60) cam.td = want; if (sel >= 0 && !shown(sats[sel])) deselect(); else if (mode === 'near') goEarth(); }
-function drawCats() { const n = {}; sats.forEach(s => n[s.cat] = (n[s.cat] || 0) + 1); $('cats').className = filter.size ? 'some' : ''; if (!$('q').value.trim()) $('hint').textContent = filter.size ? 'Click any dot to see that satellite. Click a type again to clear it.' : 'Pick types to show only those.'; $('cats').replaceChildren(...Object.entries(CATS).map(([k, c]) => { const b = document.createElement('button'); b.setAttribute('aria-pressed', filter.has(k)); b.innerHTML = `<i class="dot" style="--c:${c.color}"></i><span>${c.label}</span><b>${fmt(n[k] || 0)}</b>`; b.onclick = () => { const on = !filter.has(k); on ? filter.add(k) : filter.delete(k); refilter(); drawCats(); if (on) showTypes(); $('cats').querySelectorAll('button')[Object.keys(CATS).indexOf(k)].focus(); }; return b; })); }
+function drawCats() { const n = {}; sats.forEach(s => n[s.cat] = (n[s.cat] || 0) + 1); $('cats').className = filter.size ? 'some' : ''; if (!$('q').value.trim()) $('hint').textContent = filter.size ? 'Click any dot to see that satellite. Click a type again to clear it.' : 'Pick types to show only those.'; $('cats').replaceChildren(...Object.entries(CATS).map(([k, c]) => { const b = document.createElement('button'); b.setAttribute('aria-pressed', filter.has(k)); b.innerHTML = `<i class="dot" style="--c:${c.color}"></i><span>${c.label}</span><b>${fmt(n[k] || 0)}</b>`; b.onclick = () => { globe.leave(); const on = !filter.has(k); on ? filter.add(k) : filter.delete(k); refilter(); drawCats(); if (on) showTypes(); $('cats').querySelectorAll('button')[Object.keys(CATS).indexOf(k)].focus(); }; return b; })); }
 
 /* ---------- time controls ---------- */
 const icon = () => { $('play').innerHTML = playing ? '<svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>' : '<svg viewBox="0 0 18 18"><path d="M4 1l12 8-12 8z"/></svg>'; $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
@@ -206,7 +208,7 @@ $('file').onchange = async e => { const f = e.target.files[0]; if (!f) return; t
 /* ---------- pointer ---------- */
 const P = new Map(); let moved = 0, pinch = 0, mouse = null;
 const cur = () => mode === 'near' ? near : cam;
-function zoom(f) { const k = cur(); idle = 0; if (mode === 'near') { const r = modelNow ? modelNow.radius : 5; near.td = clamp(near.td * f, r * 1.15, 3e7); } else cam.td = RE + clamp((k.td - RE) * f, .35, 400); }
+function zoom(f) { if (held) return; const k = cur(); idle = 0; if (mode === 'near') { const r = modelNow ? modelNow.radius : 5; near.td = clamp(near.td * f, r * 1.15, 3e7); } else cam.td = RE + clamp((k.td - RE) * f, .35, 400); }
 function turn(dx, dy) { const k = cur(), s = mode === 'near' ? .006 : .0052 * clamp((cam.d - RE) / 14, .04, 1.2); k.taz -= dx * s; k.tel = clamp(k.tel + dy * s, -1.5, 1.5); idle = 0; }
 cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) moved = 0; cv.classList.add('drag'); tip(-1); if (P.size === 2) { const a = [...P.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); moved = 99; } };
 cv.onpointermove = e => { const p = P.get(e.pointerId); if (!p) { mouse = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; return; } const dx = e.clientX - p[0], dy = e.clientY - p[1]; P.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (P.size === 1) { if (moved > 4) turn(dx, dy); } else if (P.size === 2) { const a = [...P.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); if (d > 0) zoom(pinch / d); pinch = d; } };
@@ -214,7 +216,7 @@ cv.onpointerup = cv.onpointercancel = e => { const click = P.size === 1 && moved
 cv.onpointerleave = () => { mouse = null; tip(-1); };
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0022)); }, { passive: false });
 cv.onkeydown = e => { const k = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key]; if (k) { turn(...k); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoom(.8); else if (e.key === '-') zoom(1.25); else if (e.key === ' ') { $('play').click(); e.preventDefault(); } else if (e.key === 'Escape' && sel >= 0) deselect(); };
-function pick(x, y, r) { if (!keyA || !keyB || pend) return -1; let best = r * r, bi = -1; const M = new THREE.Matrix4().multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse), w = innerWidth / 2, h = innerHeight / 2, eye = C.position, q = V(), today = PU.day.value;
+function pick(x, y, r) { if (!pts.visible || !keyA || !keyB || pend) return -1; let best = r * r, bi = -1; const M = new THREE.Matrix4().multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse), w = innerWidth / 2, h = innerHeight / 2, eye = C.position, q = V(), today = PU.day.value;
   for (let i = 0; i < N; i++) { const s = sats[i]; if (!shown(s) || s.day > today || i === sel || !where(i, hp)) continue; q.copy(hp).applyMatrix4(M); if (q.z > 1 || q.z < -1) continue; const dx = (q.x + 1) * w - x, dy = (1 - q.y) * h - y, d = dx * dx + dy * dy; if (d < best) { const v = hp.clone().sub(eye), L = v.length(), t = -eye.dot(v) / L; if (t > 0 && t < L && Math.sqrt(Math.max(0, eye.lengthSq() - t * t)) < RE) continue; best = d; bi = i; } } return bi; }
 function tip(i) { const t = $('tip'); hover = i; cv.classList.toggle('hit', i >= 0); if (i < 0 || !mouse) { t.style.display = 'none'; return; } t.style.display = 'block'; t.textContent = sats[i].name; const w = t.offsetWidth; t.style.left = Math.min(mouse[0] + 14, innerWidth - w - 8) + 'px'; t.style.top = mouse[1] - 34 + 'px'; }
 
@@ -223,10 +225,11 @@ function size() { R.setSize(innerWidth, innerHeight, false); C.aspect = C2.aspec
 addEventListener('resize', size); size();
 const X = new THREE.Matrix4(), O = V(), up = V(0, 1, 0); let prev = performance.now(), slow = 0, fc = 0;
 function target() { /* where the camera should be this frame */
+  if (held) return { p: held.p.clone(), q: held.q.clone() };
   if (mode === 'near' && sel >= 0) { const e = exact(sel, simT); if (e) { const F = frame(e), o = V(Math.cos(near.el) * Math.cos(near.az), Math.sin(near.el), Math.cos(near.el) * Math.sin(near.az)).multiplyScalar(near.d).applyMatrix4(F), y = V(0, 1, 0).applyMatrix4(F); X.lookAt(o, V(), y); return { p: e.p.clone().addScaledVector(o, 1e-6), q: new THREE.Quaternion().setFromRotationMatrix(X), o, e, F }; } }
   const p = V(Math.cos(cam.el) * Math.sin(cam.az), Math.sin(cam.el), Math.cos(cam.el) * Math.cos(cam.az)).multiplyScalar(cam.d); if (lock) p.applyAxisAngle(up, gm); X.lookAt(p, V(), up); return { p, q: new THREE.Quaternion().setFromRotationMatrix(X) }; }
-let ox = null, oy = 0;
-function shift(dt) { /* glide the view centre so side panels don't cover the subject */ const w = innerWidth, h = innerHeight, wide = w > 860, card = !$('card').hidden, tx = wide ? card ? -22 : 150 : 0, ty = wide ? -30 : card ? -h * .23 : 0, k = ox === null || calm ? 1 : 1 - Math.exp(-dt / 320); ox = (ox ?? tx) + (tx - (ox ?? tx)) * k; oy += (ty - oy) * k; for (const c of [C, C2]) c.setViewOffset(w, h, -ox, -oy, w, h); }
+let ox = null, oy = 0, held = null, zoomNow = 1; /* held: a fixed camera a lesson asks for, {p, q, zoom} */
+function shift(dt) { /* glide the view centre so side panels don't cover the subject */ const w = innerWidth, h = innerHeight, wide = w > 860, card = !$('card').hidden || !$('learn').hidden, tx = wide ? card ? -22 : 150 : 0, ty = wide ? -30 : card ? -h * ($('learn').hidden ? .23 : .25) : 0, k = ox === null || calm ? 1 : 1 - Math.exp(-dt / 320); ox = (ox ?? tx) + (tx - (ox ?? tx)) * k; oy += (ty - oy) * k; for (const c of [C, C2]) c.setViewOffset(w, h, -ox, -oy, w, h); }
 const ease = (u, a, b) => { const x = clamp((u - a) / (b - a), 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
 /* Flight to a satellite: the camera swings gently onto the straight line it will finish on, already facing the satellite,
    and glides in along that line, distance shrinking evenly on a log scale. From one satellite to another it lifts off first.
@@ -244,19 +247,39 @@ function flight(g, u) {
 function tick(now) {
   requestAnimationFrame(tick); const dt = Math.min(100, now - prev); prev = now; if (pendT === null) { if (live) simT = Date.now(); else if (playing) simT += dt * speed; }
   advance(); const date = new Date(simT); gm = satellite.gstime(date); earth.rotation.y = gm; U.sun.value.copy(sunDir(simT)); PU.day.value = simT / DAY - 20000; PU.u.value = clamp((simT - keyA.t) / (keyB.t - keyA.t), 0, 1);
-  idle += dt; if (mode === 'earth' && idle > 4000 && !calm && sel < 0 && P.size === 0) cam.taz += dt * .000012; const e1 = 1 - Math.exp(-dt / 90); for (const k of [cam, near]) { k.az += (k.taz - k.az) * e1; k.el += (k.tel - k.el) * e1; k.d *= Math.pow(k.td / k.d, e1); }
+  idle += dt; if (mode === 'earth' && idle > 4000 && !calm && sel < 0 && $('learn').hidden && P.size === 0) cam.taz += dt * .000012; const e1 = 1 - Math.exp(-dt / 90); for (const k of [cam, near]) { k.az += (k.taz - k.az) * e1; k.el += (k.tel - k.el) * e1; k.d *= Math.pow(k.td / k.d, e1); }
   const g = target(); let off = g.o;
   if (fly) { fly.t += dt; const u = fly.t / fly.ms; if (u >= 1) fly = null; else { const f = flight(g, u); g.p = f.p; g.q = f.q; off = g.e ? g.p.clone().sub(g.e.p).multiplyScalar(1e6) : null; } }
-  C.position.copy(g.p); C.quaternion.copy(g.q); const alt = Math.max(.02, C.position.length() - RE); shift(dt); C.near = clamp(alt * .12, .004, 5); C.far = 2000; C.updateProjectionMatrix(); C.updateMatrixWorld(); U.eye.value.copy(C.position);
+  C.position.copy(g.p); C.quaternion.copy(g.q); const alt = Math.max(.02, C.position.length() - RE); shift(dt); { const z = held ? held.zoom : 1; zoomNow *= Math.pow(z / zoomNow, calm ? 1 : 1 - Math.exp(-dt / (held && fly ? 900 : 260))); C.zoom = zoomNow; } C.near = clamp(alt * .12, .004, 5); C.far = 2000; C.updateProjectionMatrix(); C.updateMatrixWorld(); U.eye.value.copy(C.position);
   sky.position.copy(C.position); sunSp.position.copy(C.position).addScaledVector(U.sun.value, 1000); moon.position.copy(moonPos(simT)); moon.lookAt(0, 0, 0); moon.rotateY(-Math.PI / 2);
-  PU.px.value += ((mode === 'near' ? 1.7 : filter.size ? nShown < 1500 ? 4.6 : 3.1 : 2.3) - PU.px.value) * (1 - Math.exp(-dt / 300));
+  PU.px.value += ((mode === 'near' ? 1.7 : filter.size || mask ? nShown < 1500 ? 4.6 : 3.1 : 2.3) - PU.px.value) * (1 - Math.exp(-dt / 300));
   let e = null; if (sel >= 0) { e = g.e || exact(sel, simT); if (e) { const dd = C.position.distanceTo(e.p), far = dd > .25; ring.position.copy(e.p); ring.scale.setScalar(.026); ring.visible = far; orbit.visible = dd > .02; foot.visible = far; if (Math.abs(simT - orbitT) > 24e4 * Math.max(1, speed / 60)) drawOrbit(); if (foot.visible) { const l = e.p.length(), th = Math.acos(clamp(RE / l, 0, 1)), n = e.p.clone().normalize(), a = n.clone().cross(Math.abs(n.y) > .9 ? V(1, 0, 0) : up).normalize(), b = n.clone().cross(a), v = []; for (let i = 0; i < 96; i++) { const f = i / 96 * 6.28318, q = n.clone().multiplyScalar(Math.cos(th)).addScaledVector(a, Math.sin(th) * Math.cos(f)).addScaledVector(b, Math.sin(th) * Math.sin(f)).multiplyScalar(RE + .012); v.push(q.x, q.y * FLAT, q.z); } if (!foot.geometry.attributes.position) foot.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); else { foot.geometry.attributes.position.array.set(v); foot.geometry.attributes.position.needsUpdate = true; } } } }
-  drawLook(dt); R.clear(); R.render(S, C);
+  globe.onTick(dt); drawLook(dt); R.clear(); R.render(S, C);
   if (mode === 'near' && modelNow && off && g.e && off.length() < 2e6) { const d = off.length(), r = modelNow.radius; modelNow.root.quaternion.setFromRotationMatrix(g.F); const l = U.sun.value.clone().applyMatrix4(g.F.clone().transpose()); modelNow.track.rotation.z = Math.atan2(-l.x, l.y); if (SPEC[sats[sel].model].yaw) modelNow.root.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(-l.x, -l.z))); const sh = shadow(g.e.p), dayside = clamp(g.e.p.clone().normalize().dot(U.sun.value) + .25, 0, 1); if (shadeN++ % 8 === 0) fitShadow(sunL, U.sun.value, r); sunL.intensity = 3.1 * sh; skyL.position.copy(g.e.p).normalize(); skyL.intensity = .1 + .55 * (1 - sh) + .8 * dayside * clamp(1.6 - (g.e.p.length() - RE) / 12, .15, 1); modelNow.root.traverse(m => { if (m.material) m.material.envMapIntensity = .4 + .47 * sh; });
     C2.position.copy(off); C2.quaternion.copy(C.quaternion); C2.near = Math.max(d - r * 1.3, d * .02); C2.far = d + r * 1.5; C2.updateProjectionMatrix(); R.clearDepth(); R.render(S2, C2); }
   if (now - slow > 250) { slow = now; clock(); liveInfo(); }
   if (mouse && ++fc % 5 === 0 && !P.size) tip(pick(...mouse, 9));
 }
+
+/* ---------- what lessons.js may use ---------- */
+let wasLive = true;
+const globe = window.globe = {
+  S, C, V, RE, FLAT, RAD, exact, leave() { }, onTick() { }, get sats() { return sats; }, get t() { return simT; }, get gm() { return gm; }, get fly() { return fly; },
+  turnAt: ms => satellite.gstime(new Date(ms)),
+  begin() { wasLive = live; if (sel >= 0) deselect(); filter.clear(); refilter(); drawCats(); $('left').classList.remove('open'); $('browse').setAttribute('aria-expanded', 'false'); $('browse').textContent = 'Find'; },
+  end() { if (wasLive) $('now').onclick(); },
+  /* look from distance d (thousands of km) and angle el; az is optional */
+  view(d, el, az) { idle = 0; cam.td = d; cam.tel = el; if (az !== undefined) { cam.taz = az; while (cam.az - az > Math.PI) cam.az -= 2 * Math.PI; while (az - cam.az > Math.PI) cam.az += 2 * Math.PI; } },
+  dist(d) { cam.td = d * (innerWidth <= 860 ? 1.55 : 1); },
+  /* flat direction from Earth's centre to where the camera is heading */
+  facing() { const v = V(Math.sin(cam.taz), 0, Math.cos(cam.taz)); return lock ? v.applyAxisAngle(V(0, 1, 0), gm) : v; },
+  sunEquator(turn) { return U.sun.value.clone().setY(0).normalize().applyAxisAngle(V(0, 1, 0), turn); },
+  fixed(h) { if (!h && !held) return; if (!h || !held) { startFly(1600); if (!h) { const d = C.position.clone().normalize(); held = null; centre(d); return; } } held = h; },
+  mask(f) { if (!f && !mask) return 0; mask = f; refilter(); return nShown; },
+  dots(on) { pts.visible = on; },
+  lock(on) { if (lock !== on) { $('lock').checked = on; $('lock').onchange({ target: { checked: on } }); } },
+  speed(n) { if (speed === n && playing) return; $('speed').value = String(n); $('speed').onchange({ target: { value: n } }); }
+};
 
 /* ---------- start ---------- */
 let startWith = {};
