@@ -9,7 +9,7 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 - **See them all:** each dot is a real satellite in its computed position, over an Earth with the right day and night.
 - **Go up close:** click one to fly to it and see its shape, size, mass, operator, height and speed.
 - **Move through time:** drag the time bar, pick a date, or speed time up.
-- **Learn how it works:** eight short lessons that move the globe: why satellites stay up, the layers of the air, the three heights, tilted paths, how they get there, how they talk to the ground and how they come down.
+- **Learn how it works:** nine short full-screen lessons: why satellites stay up, a launch from lift-off to letting go, the layers of the air, the three heights, tilted paths, how they get there, how they talk to the ground and how they come down.
 - **Filter and search:** show only Starlink, navigation, weather, military and so on, or find one by name.
 
 | | |
@@ -18,6 +18,7 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 | ![The Hubble Space Telescope](docs/hubble.jpg) <br> Hubble | ![A Starlink satellite with two solar wings](docs/starlink.jpg) <br> A Starlink V2 Mini |
 | ![Only the Starlink satellites](docs/starlinks.jpg) <br> All 11,161 Starlinks | ![Navigation satellites far from Earth](docs/navigation.jpg) <br> GPS and other navigation satellites, much higher up |
 | ![A lesson showing the layers of the atmosphere](docs/lesson-air.jpg) <br> Lesson: the layers of the air, to true scale | ![A lesson with a cannonball in a stretched orbit](docs/lesson-orbit.jpg) <br> Lesson: how fast is fast enough to stay up? |
+| ![A rocket dropping its nose cover above the Earth](docs/lesson-nose.jpg) <br> Lesson: the nose opens above the air | ![A satellite unfolding next to an empty rocket stage](docs/lesson-release.jpg) <br> Lesson: letting go |
 
 ## Run it on your computer
 

@@ -229,7 +229,7 @@ function target() { /* where the camera should be this frame */
   if (mode === 'near' && sel >= 0) { const e = exact(sel, simT); if (e) { const F = frame(e), o = V(Math.cos(near.el) * Math.cos(near.az), Math.sin(near.el), Math.cos(near.el) * Math.sin(near.az)).multiplyScalar(near.d).applyMatrix4(F), y = V(0, 1, 0).applyMatrix4(F); X.lookAt(o, V(), y); return { p: e.p.clone().addScaledVector(o, 1e-6), q: new THREE.Quaternion().setFromRotationMatrix(X), o, e, F }; } }
   const p = V(Math.cos(cam.el) * Math.sin(cam.az), Math.sin(cam.el), Math.cos(cam.el) * Math.cos(cam.az)).multiplyScalar(cam.d); if (lock) p.applyAxisAngle(up, gm); X.lookAt(p, V(), up); return { p, q: new THREE.Quaternion().setFromRotationMatrix(X) }; }
 let ox = null, oy = 0, held = null, zoomNow = 1; /* held: a fixed camera a lesson asks for, {p, q, zoom} */
-function shift(dt) { /* glide the view centre so side panels don't cover the subject */ const w = innerWidth, h = innerHeight, wide = w > 860, card = !$('card').hidden || !$('learn').hidden, tx = wide ? card ? -22 : 150 : 0, ty = wide ? -30 : card ? -h * ($('learn').hidden ? .23 : .25) : 0, k = ox === null || calm ? 1 : 1 - Math.exp(-dt / 320); ox = (ox ?? tx) + (tx - (ox ?? tx)) * k; oy += (ty - oy) * k; for (const c of [C, C2]) c.setViewOffset(w, h, -ox, -oy, w, h); }
+function shift(dt) { /* glide the view centre so side panels don't cover the subject */ const w = innerWidth, h = innerHeight, wide = w > 860, card = !$('card').hidden || !$('learn').hidden, les = !$('learn').hidden, full = les && $('learn').classList.contains('list'), tx = les ? 0 : wide ? card ? -22 : 150 : 0, ty = full ? 0 : les ? -$('learn').offsetHeight / 2 + (wide ? 0 : 26) : wide ? -30 : card ? -h * .23 : 0, k = ox === null || calm ? 1 : 1 - Math.exp(-dt / 320); ox = (ox ?? tx) + (tx - (ox ?? tx)) * k; oy += (ty - oy) * k; for (const c of [C, C2]) c.setViewOffset(w, h, -ox, -oy, w, h); }
 const ease = (u, a, b) => { const x = clamp((u - a) / (b - a), 0, 1); return x * x * x * (x * (6 * x - 15) + 10); };
 /* Flight to a satellite: the camera swings gently onto the straight line it will finish on, already facing the satellite,
    and glides in along that line, distance shrinking evenly on a log scale. From one satellite to another it lifts off first.
@@ -257,20 +257,22 @@ function tick(now) {
   globe.onTick(dt); drawLook(dt); R.clear(); R.render(S, C);
   if (mode === 'near' && modelNow && off && g.e && off.length() < 2e6) { const d = off.length(), r = modelNow.radius; modelNow.root.quaternion.setFromRotationMatrix(g.F); const l = U.sun.value.clone().applyMatrix4(g.F.clone().transpose()); modelNow.track.rotation.z = Math.atan2(-l.x, l.y); if (SPEC[sats[sel].model].yaw) modelNow.root.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(-l.x, -l.z))); const sh = shadow(g.e.p), dayside = clamp(g.e.p.clone().normalize().dot(U.sun.value) + .25, 0, 1); if (shadeN++ % 8 === 0) fitShadow(sunL, U.sun.value, r); sunL.intensity = 3.1 * sh; skyL.position.copy(g.e.p).normalize(); skyL.intensity = .1 + .55 * (1 - sh) + .8 * dayside * clamp(1.6 - (g.e.p.length() - RE) / 12, .15, 1); modelNow.root.traverse(m => { if (m.material) m.material.envMapIntensity = .4 + .47 * sh; });
     C2.position.copy(off); C2.quaternion.copy(C.quaternion); C2.near = Math.max(d - r * 1.3, d * .02); C2.far = d + r * 1.5; C2.updateProjectionMatrix(); R.clearDepth(); R.render(S2, C2); }
+  if (globe.over) { const o = globe.over, off = C.position.clone().sub(o.at).multiplyScalar(1e6), d = off.length(); if (d < 3e5) { C2.position.copy(off); C2.quaternion.copy(C.quaternion); C2.near = clamp(d * .04, .3, 500); C2.far = 7e4 + d * 2; C2.updateProjectionMatrix(); R.clearDepth(); R.render(o.scene, C2); } }
   if (now - slow > 250) { slow = now; clock(); liveInfo(); }
   if (mouse && ++fc % 5 === 0 && !P.size) tip(pick(...mouse, 9));
 }
 
 /* ---------- what lessons.js may use ---------- */
 let wasLive = true;
+const fit = () => $('learn').hidden ? 1 : innerWidth <= 860 ? 1.75 : 1.28; /* stand further back when a lesson's panel covers the bottom of the screen */
 const globe = window.globe = {
-  S, C, V, RE, FLAT, RAD, exact, leave() { }, onTick() { }, get sats() { return sats; }, get t() { return simT; }, get gm() { return gm; }, get fly() { return fly; },
+  S, C, V, RE, FLAT, RAD, exact, calm, over: null, /* over: {scene, at}: a scene in metres around the point `at`, drawn on top */ get env() { return S2.environment; }, get sun() { return U.sun.value; }, leave() { }, onTick() { }, get sats() { return sats; }, get t() { return simT; }, get gm() { return gm; }, get fly() { return fly; },
   turnAt: ms => satellite.gstime(new Date(ms)),
   begin() { wasLive = live; if (sel >= 0) deselect(); filter.clear(); refilter(); drawCats(); $('left').classList.remove('open'); $('browse').setAttribute('aria-expanded', 'false'); $('browse').textContent = 'Find'; },
   end() { if (wasLive) $('now').onclick(); },
   /* look from distance d (thousands of km) and angle el; az is optional */
-  view(d, el, az) { idle = 0; cam.td = d; cam.tel = el; if (az !== undefined) { cam.taz = az; while (cam.az - az > Math.PI) cam.az -= 2 * Math.PI; while (az - cam.az > Math.PI) cam.az += 2 * Math.PI; } },
-  dist(d) { cam.td = d * (innerWidth <= 860 ? 1.55 : 1); },
+  view(d, el, az) { idle = 0; cam.td = d * fit(); cam.tel = el; if (az !== undefined) { cam.taz = az; while (cam.az - az > Math.PI) cam.az -= 2 * Math.PI; while (az - cam.az > Math.PI) cam.az += 2 * Math.PI; } },
+  dist(d) { cam.td = d * fit(); },
   /* flat direction from Earth's centre to where the camera is heading */
   facing() { const v = V(Math.sin(cam.taz), 0, Math.cos(cam.taz)); return lock ? v.applyAxisAngle(V(0, 1, 0), gm) : v; },
   sunEquator(turn) { return U.sun.value.clone().setY(0).normalize().applyAxisAngle(V(0, 1, 0), turn); },
@@ -286,7 +288,7 @@ let startWith = {};
 function start() { loaded = true; const s = U.sun.value.copy(sunDir(simT)); const v = s.clone().applyAxisAngle(up, .75); cam.az = cam.taz = Math.atan2(v.x, v.z); cam.d = cam.td = innerWidth < 860 ? 31 : 25; if (startWith.az) Object.assign(cam, startWith.az); icon(); clock(); requestAnimationFrame(t => { prev = t; tick(t); $('load').classList.add('off'); }); if (startWith.sel) { const i = sats.findIndex(s => s.id === startWith.sel); if (i >= 0) select(i, startWith.near); } window.app = { select: (n, c) => select(sats.findIndex(s => s.name === n), c), get sats() { return sats; }, setTime, get cam() { return cur(); }, exact, where, get mode() { return mode; }, info: R.info, get fly() { return fly; }, get model() { return modelNow; }, sunDir, moonPos, C, get t() { return simT; }, get keys() { return keyA && keyA.t; } }; }
 async function boot(d) {
   startWith = d || {}; if (startWith.t) { simT = anchor = startWith.t; live = false; } if (startWith.speed) { speed = startWith.speed; $('speed').value = String(speed); } if (startWith.paused) playing = false; if (startWith.filter) filter = new Set(startWith.filter);
-  try { W = new Worker('worker.js?v=2'); W.onmessage = e => got(e.data); W.onerror = e => { $('msg').textContent = 'The orbit calculator could not start. Reload the page to try again.'; };
+  try { W = new Worker('worker.js?v=3'); W.onmessage = e => got(e.data); W.onerror = e => { $('msg').textContent = 'The orbit calculator could not start. Reload the page to try again.'; };
     const [a, b, dy, nt, mp] = await Promise.all([text('data/satellites.csv', 'sats'), text('data/stars.csv', 'stars'), tex(small ? 'tex/day4k.jpg' : 'tex/day8k.jpg', 'day'), tex('tex/night4k.jpg', 'night'), tex('tex/maps4k.jpg', 'maps')]);
     U.day.value = dy; U.night.value = nt; U.maps.value = mp; stars(csv(b)); $('msg').textContent = 'Working out positions'; useCatalog(csv(a));
   } catch (e) { console.error(e); $('msg').textContent = 'Some files did not load. Check your connection and reload the page.'; } }
