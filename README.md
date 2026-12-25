@@ -9,6 +9,7 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 - **See them all:** each dot is a real satellite in its computed position, over an Earth with the right day and night.
 - **Go up close:** click one to fly to it and see its shape, size, mass, operator, height and speed.
 - **Move through time:** drag the time bar, pick a date, or speed time up.
+- **Learn how it works:** eight short lessons that move the globe: why satellites stay up, the layers of the air, the three heights, tilted paths, how they get there, how they talk to the ground and how they come down.
 - **Filter and search:** show only Starlink, navigation, weather, military and so on, or find one by name.
 
 | | |
@@ -16,6 +17,7 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 | ![The International Space Station above Earth](docs/station.jpg) <br> The International Space Station, from NASA's model | ![The Tiangong space station](docs/tiangong.jpg) <br> Tiangong, built to published size |
 | ![The Hubble Space Telescope](docs/hubble.jpg) <br> Hubble | ![A Starlink satellite with two solar wings](docs/starlink.jpg) <br> A Starlink V2 Mini |
 | ![Only the Starlink satellites](docs/starlinks.jpg) <br> All 11,161 Starlinks | ![Navigation satellites far from Earth](docs/navigation.jpg) <br> GPS and other navigation satellites, much higher up |
+| ![A lesson showing the layers of the atmosphere](docs/lesson-air.jpg) <br> Lesson: the layers of the air, to true scale | ![A lesson with a cannonball in a stretched orbit](docs/lesson-orbit.jpg) <br> Lesson: how fast is fast enough to stay up? |
 
 ## Run it on your computer
 
@@ -50,11 +52,14 @@ The orbit data is a snapshot from December 25, 2026. Orbits drift, so positions 
 | Clouds | A fixed picture, not today's weather. |
 | Light in Earth's shadow | Brighter than in real life, so you can see the satellite. |
 
+The lessons' figures come from [NASA on the layers of the air](https://science.nasa.gov/earth/earth-atmosphere/earths-atmosphere-a-multi-layered-cake/), [NASA on how long debris stays up](https://www.nasa.gov/odpo/faqs/) and [UT Austin's study of the Starlink signal](https://arxiv.org/abs/2210.11578). Orbits in the lessons are computed, not drawn by hand.
+
 ## Working on the code
 
 | File | What it does |
 |---|---|
 | `app.js` | The globe, camera, time, search and panels |
+| `lessons.js` | The Learn panel: each lesson's text, controls and drawings |
 | `worker.js` | Computes all positions away from the page's main thread |
 | `fleet.js` | Works out each satellite's type, operator and model from its name |
 | `models.js` | The 3D models, with their sizes and sources |
