@@ -1,0 +1,17 @@
+{
+  "name": "every-satellite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 3D globe of every working satellite, where it is at any moment and what it looks like up close.",
+  "license": "MIT",
+  "scripts": {
+    "start": "node tools/serve.cjs",
+    "update-data": "node tools/update-data.cjs",
+    "test": "node tests/positions.cjs",
+    "test:browser": "node tests/browser.cjs",
+    "shots": "node docs/shots.cjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}
