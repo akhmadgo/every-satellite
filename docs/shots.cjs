@@ -18,6 +18,8 @@ const jobs = [
   ['starlink', (g, w) => close(g, 'st2').then(() => w(4800))],
   ['starlinks', (g, w) => pick(g, 'Starlink').then(() => w(1800))],
   ['navigation', (g, w) => pick(g, 'Navigation').then(() => w(2500))],
+  ['lesson-launch', (g, w) => film(g, w, 6.1)],
+  ['lesson-impact', async (g, w) => { await g.evaluate('globe.lesson(9)'); await w(2200); await g.$eval('.film input', e => { e.value = 15.4; e.oninput(); }); await w(700); }],
   ['lesson-nose', (g, w) => film(g, w, 28)],
   ['lesson-release', (g, w) => film(g, w, 63)],
   ['lesson-crash', async (g, w) => { await g.evaluate('globe.lesson(9)'); await w(2200); await g.evaluate(() => document.querySelectorAll('.chips button')[3].click()); await w(3500); }],

@@ -4,7 +4,7 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 
 **[Open it in your browser](https://akhmadgo.github.io/every-satellite/)**. Nothing to install. Best in Chrome on a computer.
 
-[![Watch the trailer, 67 seconds, with sound](docs/trailer.jpg)](https://akhmadgo.github.io/every-satellite/docs/trailer.mp4)
+[![Watch the trailer, 72 seconds, with sound](docs/trailer.jpg)](https://akhmadgo.github.io/every-satellite/docs/trailer.mp4)
 
 [![Earth surrounded by thousands of satellites](docs/earth.jpg)](https://akhmadgo.github.io/every-satellite/)
 
@@ -22,6 +22,7 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 | ![The Hubble Space Telescope](docs/hubble.jpg) <br> Hubble | ![A Starlink satellite with two solar wings](docs/starlink.jpg) <br> A Starlink V2 Mini |
 | ![Only the Starlink satellites](docs/starlinks.jpg) <br> All 11,161 Starlinks | ![Navigation satellites far from Earth](docs/navigation.jpg) <br> GPS and other navigation satellites, much higher up |
 | ![A lesson showing the layers of the atmosphere](docs/lesson-air.jpg) <br> Lesson: the layers of the air, to true scale | ![A lesson with a cannonball in a stretched orbit](docs/lesson-orbit.jpg) <br> Lesson: how fast is fast enough to stay up? |
+| ![A rocket climbing on its flame above a dark coast at dawn](docs/lesson-launch.jpg) <br> Lesson: lift-off | ![Two satellites breaking into thousands of pieces](docs/lesson-impact.jpg) <br> Lesson: the 2009 crash, slowed down 2,000 times |
 | ![A rocket dropping its nose cover above the Earth](docs/lesson-nose.jpg) <br> Lesson: the nose opens above the air | ![A satellite unfolding next to an empty rocket stage](docs/lesson-release.jpg) <br> Lesson: letting go |
 | ![Debris from the 2009 crash spread around the Earth](docs/lesson-crash.jpg) <br> Lesson: pieces of the 2009 crash, where they are today | ![Earth with satellites and debris](docs/debris.jpg) <br> The debris switch: pieces from four breakups in pink |
 
@@ -70,6 +71,7 @@ The lessons' figures come from [NASA on the layers of the air](https://science.n
 | `lessons.js` | The Learn panel: each lesson's text, controls and drawings |
 | `worker.js` | Computes all positions away from the page's main thread |
 | `fleet.js` | Works out each satellite's type, operator and model from its name |
+| `fx.js` | The rocket, launch pad, exhaust and smoke, and the two satellites of the 2009 crash with their break-up |
 | `models.js` | The 3D models, with their sizes and sources |
 | `data/`, `tex/`, `m/`, `lib/` | Orbits and stars, pictures, NASA models, libraries |
 
