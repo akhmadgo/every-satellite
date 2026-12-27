@@ -229,6 +229,19 @@ function pick(x, y, r) { if (!pts.visible || !keyA || !keyB || pend) return -1; 
 function tip(i) { const t = $('tip'); hover = i; cv.classList.toggle('hit', i >= 0); if (i < 0 || !mouse) { t.style.display = 'none'; return; } t.style.display = 'block'; t.textContent = sats[i].name; const w = t.offsetWidth; t.style.left = Math.min(mouse[0] + 14, innerWidth - w - 8) + 'px'; t.style.top = mouse[1] - 34 + 'px'; }
 
 /* ---------- frame ---------- */
+/* a slow computer draws the close-up films with fewer dots, so they stay smooth */
+const pace = (() => {
+let sharp = 1, cap = 1, calm = 0, late = 0, seen = 0, rest = 0, wasOver = null;
+return (ms, over) => {
+  if (over !== wasOver) { wasOver = over; rest = 12; late = seen = 0; cap = 1; calm = 0; if (!over && sharp < 1) { sharp = 1; R.setPixelRatio(Math.min(devicePixelRatio, 2)); } }
+  if (!over || globe.full || document.hidden || ms > 1500 || rest-- > 0) return;
+  seen++; late += ms; if (late < 500 || seen < 4) return;
+  const mean = late / seen, was = sharp; late = seen = 0;
+  if (mean > 25) { if (++calm < 0) cap = Math.max(.5, sharp / 1.25); calm = 0; sharp = Math.max(.5, sharp * Math.max(.6, Math.sqrt(19 / mean))); }
+  else if (mean < 18.5 && sharp < cap && ++calm > 6) { sharp = Math.min(cap, sharp * 1.25); calm = -8; }
+  if (sharp !== was) { rest = 3; R.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp); }
+};
+})();
 function size() { R.setSize(innerWidth, innerHeight, false); C.aspect = C2.aspect = innerWidth / innerHeight; const f = C.aspect < .8 ? 58 : 45; C.fov = C2.fov = f; C2.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 const X = new THREE.Matrix4(), O = V(), up = V(0, 1, 0); let prev = performance.now(), slow = 0, fc = 0;
@@ -253,7 +266,7 @@ function flight(g, u) {
   return { p: na.clone().applyQuaternion(turnTo(na, g.p.clone().normalize(), s)).multiplyScalar(la + (lb - la) * k), q: a.q.clone().slerp(g.q, s) };
 }
 function tick(now) {
-  requestAnimationFrame(tick); const dt = Math.min(100, now - prev); prev = now; if (pendT === null) { if (live) simT = Date.now(); else if (playing) simT += dt * speed; }
+  requestAnimationFrame(tick); const dt = Math.min(100, now - prev); pace(now - prev, !!globe.over); prev = now; if (pendT === null) { if (live) simT = Date.now(); else if (playing) simT += dt * speed; }
   advance(); const date = new Date(simT); gm = satellite.gstime(date); earth.rotation.y = gm; U.sun.value.copy(sunDir(simT)); PU.day.value = simT / DAY - 20000; PU.u.value = clamp((simT - keyA.t) / (keyB.t - keyA.t), 0, 1);
   idle += dt; if (mode === 'earth' && idle > 4000 && !calm && sel < 0 && $('learn').hidden && P.size === 0) cam.taz += dt * .000012; const e1 = 1 - Math.exp(-dt / 90); for (const k of [cam, near]) { k.az += (k.taz - k.az) * e1; k.el += (k.tel - k.el) * e1; k.d *= Math.pow(k.td / k.d, e1); }
   globe.onTick(dt); /* lessons move things and the camera first, so both belong to the same moment */
@@ -267,7 +280,7 @@ function tick(now) {
   { const w = $('wait'), on = mode === 'near' && !fly && !modelNow && sel >= 0; if (w.hidden === on) w.hidden = !on; if (on) { const p = PROGRESS[fileOf(SPEC[sats[sel].model] || {})]; w.textContent = p > 0 && p < 1 ? `Loading the 3D model, ${Math.round(p * 100)}%` : 'Loading the 3D model'; } }
   if (mode === 'near' && modelNow && off && g.e && off.length() < 2e6) { const d = off.length(), r = modelNow.radius; modelNow.root.quaternion.setFromRotationMatrix(g.F); const l = U.sun.value.clone().applyMatrix4(g.F.clone().transpose()); modelNow.track.rotation.z = Math.atan2(-l.x, l.y); if (SPEC[sats[sel].model].yaw) modelNow.root.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(-l.x, -l.z))); const sh = shadow(g.e.p), dayside = clamp(g.e.p.clone().normalize().dot(U.sun.value) + .25, 0, 1); if (shadeN++ % 8 === 0) fitShadow(sunL, U.sun.value, r); sunL.intensity = 3.1 * sh; skyL.position.copy(g.e.p).normalize(); skyL.intensity = .1 + .55 * (1 - sh) + .8 * dayside * clamp(1.6 - (g.e.p.length() - RE) / 12, .15, 1); modelNow.root.traverse(m => { if (m.material) m.material.envMapIntensity = .4 + .47 * sh; });
     C2.position.copy(off); C2.quaternion.copy(C.quaternion); C2.near = Math.max(d - r * 1.3, d * .02); C2.far = d + r * 1.5; C2.updateProjectionMatrix(); R.clearDepth(); R.render(S2, C2); }
-  if (globe.over) { const o = globe.over, off = C.position.clone().sub(o.at).multiplyScalar(1e6), d = off.length(); if (d < 3e5) { C2.position.copy(off); C2.quaternion.copy(C.quaternion); C2.near = clamp(d * .04, .3, 500); C2.far = 7e4 + d * 2; C2.updateProjectionMatrix(); R.clearDepth(); R.render(o.scene, C2); } }
+  if (globe.over) { const o = globe.over, off = C.position.clone().sub(o.at).multiplyScalar(1e6), d = off.length(); if (d < 3e5) { C2.position.copy(off); C2.quaternion.copy(C.quaternion); C2.near = clamp(d * .008, .2, 500); C2.far = 7e4 + d * 2; C2.zoom = C.zoom; C2.updateProjectionMatrix(); C2.zoom = 1; R.clearDepth(); R.render(o.scene, C2); FX.glare(R, o.scene.glare); } }
   if (now - slow > 250) { slow = now; clock(); liveInfo(); }
   if (mouse && ++fc % 5 === 0 && !P.size) tip(pick(...mouse, 9));
 }
@@ -298,7 +311,7 @@ let startWith = {};
 function start() { loaded = true; const s = U.sun.value.copy(sunDir(simT)); const v = s.clone().applyAxisAngle(up, .75); cam.az = cam.taz = Math.atan2(v.x, v.z); cam.d = cam.td = innerWidth < 860 ? 31 : 25; if (startWith.az) Object.assign(cam, startWith.az); icon(); clock(); requestAnimationFrame(t => { prev = t; tick(t); $('load').classList.add('off'); }); if (startWith.sel) { const i = sats.findIndex(s => s.id === startWith.sel); if (i >= 0) select(i, startWith.near); } window.app = { get model() { return modelNow; }, select: (n, c) => select(sats.findIndex(s => s.name === n), c), get sats() { return sats; }, setTime, get cam() { return cur(); }, exact, where, get mode() { return mode; }, info: R.info, get fly() { return fly; }, get model() { return modelNow; }, sunDir, moonPos, C, get t() { return simT; }, get keys() { return keyA && keyA.t; } }; }
 async function boot(d) {
   startWith = d || {}; if (startWith.t) { simT = anchor = startWith.t; live = false; } if (startWith.speed) { speed = startWith.speed; $('speed').value = String(speed); } if (startWith.paused) playing = false; if (startWith.filter) filter = new Set(startWith.filter);
-  try { W = new Worker('worker.js?v=9'); W.onmessage = e => got(e.data); W.onerror = e => { $('msg').textContent = 'The orbit calculator could not start. Reload the page to try again.'; };
+  try { W = new Worker('worker.js?v=10'); W.onmessage = e => got(e.data); W.onerror = e => { $('msg').textContent = 'The orbit calculator could not start. Reload the page to try again.'; };
     const [a, db, b, dy, nt, mp] = await Promise.all([text('data/satellites.csv', 'sats'), text('data/debris.csv', 'debris').catch(() => ''), text('data/stars.csv', 'stars'), tex(small ? 'tex/day4k.jpg' : 'tex/day8k.jpg', 'day'), tex('tex/night4k.jpg', 'night'), tex('tex/maps4k.jpg', 'maps')]);
     U.day.value = dy; U.night.value = nt; U.maps.value = mp; stars(csv(b)); $('msg').textContent = 'Working out positions'; debrisRows = db ? csv(db).map(r => ({ ...r, LAUNCH: BREAKUPS[r.GROUP][0] })) : []; useCatalog(csv(a));
   } catch (e) { console.error(e); $('msg').textContent = 'Some files did not load. Check your connection and reload the page.'; } }
