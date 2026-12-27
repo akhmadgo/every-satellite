@@ -284,5 +284,5 @@ const next = () => { if (at < LESSONS.length - 1) open(at + 1); else { $('lclose
 $('openlearn').onclick = () => open(last); $('lclose').onclick = () => { close(); g.view(25, .35); $('openlearn').focus(); }; $('lnext').onclick = next; $('lback').onclick = back; $('lcount').onclick = () => menu(!$('learn').classList.contains('menu'));
 document.addEventListener('keydown', e => { if (!before || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'Escape') { if ($('learn').classList.contains('menu')) menu(false); else $('lclose').click(); } else if (e.target.tagName !== 'INPUT' && (e.key === 'ArrowRight' && at < LESSONS.length - 1 || e.key === 'ArrowLeft')) e.key === 'ArrowRight' ? next() : back(); });
 addEventListener('resize', () => relayout && relayout()); new ResizeObserver(() => relayout && relayout()).observe($('learn'));
-g.leave = close; g.onTick = dt => { if (!before) return; if (tick) tick(dt); drawTags(); }; g.lesson = open;
+g.leave = close; g.onTick = dt => { if (!before) return; if (tick) tick(dt); }; g.onDraw = () => { if (before) drawTags(); }; g.lesson = open;
 }
