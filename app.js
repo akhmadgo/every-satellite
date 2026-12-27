@@ -229,6 +229,19 @@ function pick(x, y, r) { if (!pts.visible || !keyA || !keyB || pend) return -1; 
 function tip(i) { const t = $('tip'); hover = i; cv.classList.toggle('hit', i >= 0); if (i < 0 || !mouse) { t.style.display = 'none'; return; } t.style.display = 'block'; t.textContent = sats[i].name; const w = t.offsetWidth; t.style.left = Math.min(mouse[0] + 14, innerWidth - w - 8) + 'px'; t.style.top = mouse[1] - 34 + 'px'; }
 
 /* ---------- frame ---------- */
+/* a slow computer draws the close-up films with fewer dots, so they stay smooth */
+const pace = (() => {
+let sharp = 1, cap = 1, calm = 0, late = 0, seen = 0, rest = 0, wasOver = null;
+return (ms, over) => {
+  if (over !== wasOver) { wasOver = over; rest = 12; late = seen = 0; cap = 1; calm = 0; if (!over && sharp < 1) { sharp = 1; R.setPixelRatio(Math.min(devicePixelRatio, 2)); } }
+  if (!over || globe.full || document.hidden || ms > 1500 || rest-- > 0) return;
+  seen++; late += ms; if (late < 500 || seen < 4) return;
+  const mean = late / seen, was = sharp; late = seen = 0;
+  if (mean > 25) { if (++calm < 0) cap = Math.max(.5, sharp / 1.25); calm = 0; sharp = Math.max(.5, sharp * Math.max(.6, Math.sqrt(19 / mean))); }
+  else if (mean < 18.5 && sharp < cap && ++calm > 6) { sharp = Math.min(cap, sharp * 1.25); calm = -8; }
+  if (sharp !== was) { rest = 3; R.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp); }
+};
+})();
 function size() { R.setSize(innerWidth, innerHeight, false); C.aspect = C2.aspect = innerWidth / innerHeight; const f = C.aspect < .8 ? 58 : 45; C.fov = C2.fov = f; C2.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 const X = new THREE.Matrix4(), O = V(), up = V(0, 1, 0); let prev = performance.now(), slow = 0, fc = 0;
@@ -253,7 +266,7 @@ function flight(g, u) {
   return { p: na.clone().applyQuaternion(turnTo(na, g.p.clone().normalize(), s)).multiplyScalar(la + (lb - la) * k), q: a.q.clone().slerp(g.q, s) };
 }
 function tick(now) {
-  requestAnimationFrame(tick); const dt = Math.min(100, now - prev); prev = now; if (pendT === null) { if (live) simT = Date.now(); else if (playing) simT += dt * speed; }
+  requestAnimationFrame(tick); const dt = Math.min(100, now - prev); pace(now - prev, !!globe.over); prev = now; if (pendT === null) { if (live) simT = Date.now(); else if (playing) simT += dt * speed; }
   advance(); const date = new Date(simT); gm = satellite.gstime(date); earth.rotation.y = gm; U.sun.value.copy(sunDir(simT)); PU.day.value = simT / DAY - 20000; PU.u.value = clamp((simT - keyA.t) / (keyB.t - keyA.t), 0, 1);
   idle += dt; if (mode === 'earth' && idle > 4000 && !calm && sel < 0 && $('learn').hidden && P.size === 0) cam.taz += dt * .000012; const e1 = 1 - Math.exp(-dt / 90); for (const k of [cam, near]) { k.az += (k.taz - k.az) * e1; k.el += (k.tel - k.el) * e1; k.d *= Math.pow(k.td / k.d, e1); }
   globe.onTick(dt); /* lessons move things and the camera first, so both belong to the same moment */
