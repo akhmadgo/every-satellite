@@ -4,6 +4,8 @@ A 3D globe that shows every working satellite, about 17,000 of them, where it is
 
 **[Open it in your browser](https://akhmadgo.github.io/every-satellite/)**. Nothing to install. Best in Chrome on a computer.
 
+[![Watch the trailer, 67 seconds, with sound](docs/trailer.jpg)](https://akhmadgo.github.io/every-satellite/docs/trailer.mp4)
+
 [![Earth surrounded by thousands of satellites](docs/earth.jpg)](https://akhmadgo.github.io/every-satellite/)
 
 - **See them all:** each dot is a real satellite in its computed position, over an Earth with the right day and night.
